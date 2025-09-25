@@ -1,6 +1,7 @@
 import { Actor, Dataset, KeyValueStore, log } from 'apify';
 
 const HEADERS = (contactEmail) => ({
+  'From': contactEmail || '',
   'User-Agent': `BioladenScraper/0.1 (+${contactEmail || 'no-email-provided'})`,
   'Accept-Language': 'de,en;q=0.8',
   'Accept': 'application/json, text/plain, */*',
@@ -37,7 +38,7 @@ async function geocodePostalCode(postalCode, country, contactEmail) {
   if (cached) return cached;
 
   const q = encodeURIComponent(`${postalCode} ${country}`);
-  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${q}&limit=1&addressdetails=1`;
+  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${q}&limit=1&addressdetails=1&email=${encodeURIComponent(contactEmail || '')}`;
   const res = await fetchWithRetry(url, { headers: HEADERS(contactEmail) }, { retries: 5, minDelayMs: 1500, maxDelayMs: 12000 });
   const data = await res.json();
   if (!Array.isArray(data) || data.length === 0) throw new Error(`Geocoding failed for ${postalCode} ${country}`);
@@ -134,10 +135,11 @@ async function runForPostalCode(postalCode, { radiusKm, country, contactEmail, d
 await Actor.main(async () => {
   const input = await Actor.getInput() || {};
   const { postalCodes = ['20095'], radiusKm = 25, country = 'DE',
-          deduplicateBy = 'detailUrl', maxConcurrency = 1, contactEmail = '' } = input;
+          deduplicateBy = 'detailUrl', maxConcurrency = 1, contactEmail = process.env.CONTACT_EMAIL || '' } = input;
 
   log.setLevel(log.LEVELS.INFO);
   log.info('Bioladen-Scraper – stabile Version starting...');
+  if (!contactEmail) { throw new Error('contactEmail ist erforderlich (Nominatim Policy). Bitte im Input setzen oder CONTACT_EMAIL als Umgebungsvariable konfigurieren.'); }
   log.info(`Config: radiusKm=${radiusKm}, country=${country}, maxConcurrency=${maxConcurrency}, dedup=${deduplicateBy}`);
 
   const deduper = new Deduper(deduplicateBy);
