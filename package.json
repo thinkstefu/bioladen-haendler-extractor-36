@@ -1,0 +1,16 @@
+{
+  "name": "bioladen-scraper-stable",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Apify Actor: Bioladen-Scraper – stabile Version (OSM/Overpass)",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "node src/main.js"
+  },
+  "dependencies": {
+    "apify": "^3.1.8"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
